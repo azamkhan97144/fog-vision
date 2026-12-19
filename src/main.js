@@ -1,6 +1,6 @@
 import { createCamera, describeError } from './camera.js';
 import { createRenderer } from './renderer.js';
-import { FILTERS, DEFAULT_FILTER } from './filters/index.js';
+import { GROUPS, FILTERS } from './filters/index.js';
 import { createModeBar, createSettings } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
@@ -23,16 +23,24 @@ if (!renderer) {
 
 // Each mode keeps its own Strength, since it means something different in each.
 const strengths = new Map(FILTERS.map((f) => [f, f.defaultStrength ?? 0]));
-let mode = DEFAULT_FILTER;
+// Each group remembers the mode last used in it, so Fog <-> Night returns to it.
+const groupMode = new Map(GROUPS.map((g) => [g, g.main]));
+let group = GROUPS[0];
+let mode = group.main;
 const modeBar = createModeBar({
+  groups: GROUPS,
   filters: FILTERS,
+  onGroupChange(next) {
+    group = next;
+    selectMode(groupMode.get(next));
+  },
   onModeChange: selectMode,
   onStrengthChange(value) {
     strengths.set(mode, value);
     renderer?.setStrength(value);
   },
 });
-if (renderer) selectMode(DEFAULT_FILTER);
+if (renderer) selectMode(mode);
 
 const settings = createSettings({
   onBrightnessChange(value) {
@@ -44,9 +52,10 @@ const settings = createSettings({
 
 function selectMode(filter) {
   mode = filter;
+  groupMode.set(group, filter);
   renderer.setFilter(filter);
   renderer.setStrength(strengths.get(filter));
-  modeBar.show(filter, strengths.get(filter));
+  modeBar.show(group, filter, strengths.get(filter));
 }
 
 const camera = createCamera({

@@ -183,6 +183,26 @@ button:focus-visible {
   background: linear-gradient(transparent, rgba(0, 0, 0, 0.75));
 }
 
+/* Fog | Night: two halves of one control, the chosen half filled. */
+.segmented {
+  display: flex;
+  justify-self: start;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.segment {
+  min-width: 6rem;
+  border-radius: 10px;
+  background: transparent;
+}
+
+.segment[aria-pressed="true"] {
+  background: var(--text);
+  color: #111;
+}
+
 .chips {
   display: flex;
   gap: 8px;
