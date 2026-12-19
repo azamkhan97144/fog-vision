@@ -6,8 +6,8 @@
     <meta name="theme-color" content="#000000">
     <title>FogVision</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-    <script type="module" crossorigin src="./assets/index--OUnvd1h.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-D8IhEBrs.css">
+    <script type="module" crossorigin src="./assets/index-C3GbO5Ew.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CG93_JC2.css">
   </head>
   <body>
     <main id="stage">
@@ -17,9 +17,26 @@
       <img id="image" alt="Test image" hidden>
       <!-- Covers the video instead of hiding it: iOS may pause a muted video that is not displayed. -->
       <canvas id="canvas" hidden></canvas>
+      <!-- Split view: drag left/right. Left of it the unprocessed picture, right the current mode. -->
+      <div id="split-handle" role="slider" tabindex="0" aria-label="Split position"
+           aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" hidden>
+        <span class="split-label">Original</span>
+        <span class="split-label" id="split-mode"></span>
+      </div>
     </main>
 
-    <section id="start-panel" class="panel">
+    <!-- First launch only, and it must be accepted before anything else. -->
+    <section id="safety-panel" class="panel" aria-labelledby="safety-title" hidden>
+      <h2 id="safety-title">Before you drive</h2>
+      <ul class="safety">
+        <li>Don't look at your phone while driving. Mount it or let a passenger use it.</li>
+        <li>Drive slowly and use low beams and fog lights.</li>
+        <li>This app is an aid and cannot see through dense fog.</li>
+      </ul>
+      <button id="safety-accept" class="primary" type="button">I understand</button>
+    </section>
+
+    <section id="start-panel" class="panel" hidden>
       <header class="brand">
         <!-- alt="": the logo is decoration; the name below says what it is. -->
         <img class="logo" src="./logo.svg" alt="" width="96" height="96">
@@ -40,15 +57,29 @@
     </section>
 
     <nav id="toolbar" hidden>
-      <div id="stats" hidden></div>
-      <button id="switch-btn" type="button" hidden>Switch camera</button>
-      <button class="file-btn" type="button">Test file</button>
-      <button id="settings-btn" type="button">Settings</button>
-      <button id="stop-btn" type="button">Stop</button>
+      <button id="switch-btn" class="icon-btn" type="button" aria-label="Switch camera" title="Switch camera" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 0 1 14.5-4.5L20 7M20 3v4h-4M20 14a8 8 0 0 1-14.5 4.5L4 17M4 21v-4h4"/></svg>
+      </button>
+      <button id="snapshot-btn" class="icon-btn" type="button" aria-label="Save snapshot" title="Save snapshot">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.5" r="3.5"/></svg>
+      </button>
+      <button id="fullscreen-btn" class="icon-btn" type="button" aria-label="Fullscreen" title="Fullscreen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
+      </button>
+      <button id="settings-btn" class="icon-btn" type="button" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h8M18 6h2M4 12h2M12 12h8M4 18h10M20 18h0"/><circle cx="15" cy="6" r="2.5"/><circle cx="9" cy="12" r="2.5"/><circle cx="17" cy="18" r="2.5"/></svg>
+      </button>
     </nav>
 
+    <!-- FPS and processing resolution. Outside the toolbar so it stays when the controls fade,
+         and after it so the toolbar's shading doesn't cover it. -->
+    <div id="stats" hidden></div>
+
     <footer id="mode-bar" hidden>
-      <div id="group-switch" class="segmented" role="group" aria-label="Conditions"></div>
+      <div class="mode-top">
+        <div id="group-switch" class="segmented" role="group" aria-label="Conditions"></div>
+        <button id="split-btn" class="chip" type="button" aria-pressed="false">Split</button>
+      </div>
       <div id="mode-chips" class="chips" role="group" aria-label="Mode"></div>
       <p id="mode-description"></p>
       <label id="strength-row" class="slider-row">
@@ -71,6 +102,29 @@
         <output for="sharpness"></output>
       </label>
       <p class="hint">Applied on top of every mode except Original.</p>
+      <label class="toggle-row">
+        <input id="show-stats" type="checkbox">
+        <span>Show FPS and resolution</span>
+      </label>
+      <div class="sheet-actions">
+        <button class="file-btn" type="button">Open test file</button>
+        <button id="stop-btn" type="button">Stop camera</button>
+      </div>
+      <details class="about">
+        <summary>About FogVision</summary>
+        <p>
+          FogVision only enhances what your phone's camera captures. It improves contrast in
+          light-to-moderate fog and haze, and brightens dark roads using the light that reaches
+          the camera. It cannot see through dense fog or total darkness the way thermal cameras
+          or radar can. It is a visibility aid, not a safety system.
+        </p>
+        <p>
+          Privacy: every frame is processed on this device. Nothing is uploaded or recorded:
+          no server, no account, no analytics. Snapshots are saved only when you tap the
+          snapshot button, and only to this device.
+        </p>
+        <p class="owner">FogVision by Azam</p>
+      </details>
       <button id="settings-done" class="primary" type="button">Done</button>
     </section>
 
