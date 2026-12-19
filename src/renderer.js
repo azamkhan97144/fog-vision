@@ -1,7 +1,8 @@
 import { createAdaptiveResolution } from './adaptiveResolution.js';
 import { createGpu } from './gpu.js';
 
-// The last pass, drawn to the screen: the global Sharpness and Brightness, after any mode.
+// The last pass, drawn to the screen: the global Sharpness and Brightness, after any mode, and
+// split view (left of the divider, the unprocessed frame).
 // Frames are uploaded top row first, so in every texture the image's top is at v = 0.
 // Passes keep that order (and CPU read-backs get rows top-down); only this pass flips it.
 const OUTPUT_SHADER = `
@@ -9,8 +10,14 @@ uniform sampler2D u_image;
 uniform vec2 u_texel;      // one pixel, in texture coordinates
 uniform float u_sharpness; // 0 = off
 uniform float u_gamma;     // 1 = unchanged, < 1 brighter, > 1 darker
+uniform sampler2D u_source; // the unprocessed frame
+uniform float u_split;     // divider position across the picture, 0..1; below 0 = no split
 void main() {
   vec2 uv = vec2(v_uv.x, 1.0 - v_uv.y);
+  if (v_uv.x < u_split) {
+    outColor = vec4(texture(u_source, uv).rgb, 1.0);
+    return;
+  }
   vec3 c = texture(u_image, uv).rgb;
   // Unsharp mask: add back the difference from a blurred copy, which is the fine detail.
   // Each tap sits between 4 pixels, so bilinear filtering averages them for free:
@@ -30,7 +37,8 @@ void main() {
 }`;
 
 // Returns null if WebGL2 is unavailable. Throws if a shader fails on this GPU.
-export function createRenderer(canvas, { filters, onStats }) {
+// onResize(): the picture's size changed (new source, or a new processing resolution).
+export function createRenderer(canvas, { filters, onStats, onResize }) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false });
   if (!gl) return null;
 
@@ -38,6 +46,8 @@ export function createRenderer(canvas, { filters, onStats }) {
   const params = { strength: 0, now: 0 }; // handed to the filter every frame
   let brightness = 0; // -1..1
   let sharpness = 0; // 0..1
+  let split = -1; // divider position 0..1, or -1 for no split
+  let snapshotRequest = null; // resolve() of a pending snapshot()
   let gpu = null;
   let outputProgram = null;
   let instances = null; // filter -> its programs and targets, built once by filter.create(gpu)
@@ -91,6 +101,18 @@ export function createRenderer(canvas, { filters, onStats }) {
     sharpness = value;
   }
 
+  // position 0..1 across the picture, or null to turn split view off.
+  function setSplit(position) {
+    split = position ?? -1;
+  }
+
+  // Resolves with a PNG of the next frame drawn, exactly as shown (processed, adjusted, split).
+  function snapshot() {
+    return new Promise((resolve) => {
+      snapshotRequest = resolve;
+    });
+  }
+
   // requestVideoFrameCallback runs once per new video frame: no wasted redraws of the same
   // frame, and it reports frames we missed. Still images and older browsers use rAF.
   function scheduleFrame() {
@@ -131,6 +153,7 @@ export function createRenderer(canvas, { filters, onStats }) {
       canvas.width = processedWidth = width;
       canvas.height = processedHeight = height;
       gpu.resize(width, height);
+      onResize();
     }
 
     params.now = now;
@@ -142,7 +165,15 @@ export function createRenderer(canvas, { filters, onStats }) {
       u_texel: [1 / width, 1 / height],
       u_sharpness: adjust ? 2 * sharpness : 0,
       u_gamma: adjust ? 2 ** -brightness : 1, // 0.5 (brightest) .. 2 (darkest)
+      u_source: sourceTexture,
+      u_split: split,
     });
+    if (snapshotRequest) {
+      // Read now, in the same task as the draw: once the browser shows the frame, a WebGL
+      // canvas's pixels are gone (keeping them would cost every frame: preserveDrawingBuffer).
+      canvas.toBlob(snapshotRequest, 'image/png');
+      snapshotRequest = null;
+    }
     return true;
   }
 
@@ -200,5 +231,5 @@ export function createRenderer(canvas, { filters, onStats }) {
   document.addEventListener('visibilitychange', () => adaptive.reset());
 
   setup();
-  return { setSource, setFilter, setStrength, setBrightness, setSharpness };
+  return { setSource, setFilter, setStrength, setBrightness, setSharpness, setSplit, snapshot };
 }

@@ -54,9 +54,11 @@ body {
   filter: contrast(1.4) saturate(1.2) brightness(var(--brightness, 1));
 }
 
+/* Top-left corner, level with the toolbar's buttons on the right. */
 #stats {
-  margin-right: auto; /* left end of the top bar, buttons on the right */
-  align-self: center;
+  position: fixed;
+  top: calc(max(12px, env(safe-area-inset-top)) + 10px);
+  left: max(12px, env(safe-area-inset-left));
   padding: 4px 10px;
   border-radius: 8px;
   background: rgba(0, 0, 0, 0.6);
@@ -171,6 +173,51 @@ button:focus-visible {
   background: linear-gradient(rgba(0, 0, 0, 0.6), transparent);
 }
 
+#toolbar,
+#mode-bar {
+  transition: opacity 0.3s;
+  /* The bars span the screen, but only their controls take touches. Elsewhere a touch goes
+     through to the picture, e.g. to the split divider underneath. */
+  pointer-events: none;
+}
+
+#toolbar button,
+#mode-bar button,
+#mode-chips,
+#strength-row {
+  pointer-events: auto;
+}
+
+/* Faded out after a few seconds without a touch, and untouchable, so a touch on a faded
+   slider can't move it. */
+.idle #toolbar,
+.idle #mode-bar {
+  opacity: 0;
+}
+
+.idle #toolbar *,
+.idle #mode-bar * {
+  pointer-events: none;
+}
+
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  padding: 0;
+  background: rgba(38, 43, 51, 0.85);
+}
+
+.icon-btn svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 #mode-bar {
   position: fixed;
   left: 0;
@@ -181,6 +228,14 @@ button:focus-visible {
   padding: 24px max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
     max(12px, env(safe-area-inset-left));
   background: linear-gradient(transparent, rgba(0, 0, 0, 0.75));
+}
+
+/* Fog | Night on the left, Split on the right. */
+.mode-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
 }
 
 /* Fog | Night: two halves of one control, the chosen half filled. */
@@ -276,4 +331,123 @@ button:focus-visible {
   margin: 0;
   color: var(--muted);
   font-size: 0.9rem;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--tap);
+  font-weight: 600;
+}
+
+.toggle-row input {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.sheet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sheet-actions button {
+  flex: 1;
+}
+
+.about summary {
+  min-height: var(--tap);
+  padding: 12px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.about p {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.safety {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.safety li {
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 1.05rem;
+}
+
+/* The divider: a thin line inside a touch strip as wide as a fingertip. split.js sets its
+   left, top and height to match the picture. */
+#split-handle {
+  position: absolute;
+  width: var(--tap);
+  transform: translateX(-50%);
+  touch-action: none; /* a drag moves the divider instead of scrolling or zooming the page */
+  cursor: ew-resize;
+}
+
+#split-handle:focus-visible {
+  outline: none;
+}
+
+#split-handle::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--text);
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.8); /* visible on light fog as well as dark road */
+}
+
+/* Grip in the middle, so the line reads as something to drag. */
+#split-handle::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
+  border: 2px solid var(--text);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+#split-handle:focus-visible::after {
+  border-color: var(--accent);
+}
+
+/* Names either side of the line, at the picture's top. pointer-events: none keeps the touch
+   strip exactly the handle's width. */
+.split-label {
+  position: absolute;
+  top: 12px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.6);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.split-label:first-child {
+  right: calc(50% + 8px);
+}
+
+.split-label:last-child {
+  left: calc(50% + 8px);
 }
