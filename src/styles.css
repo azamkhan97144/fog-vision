@@ -230,12 +230,30 @@ button:focus-visible {
   background: linear-gradient(transparent, rgba(0, 0, 0, 0.75));
 }
 
-/* Fog | Night on the left, Split on the right. */
+/* Fog | Night on the left; Split and Hide on the right. */
 .mode-top {
   display: flex;
-  justify-content: space-between;
   align-items: center;
   gap: 8px;
+}
+
+#split-btn {
+  margin-left: auto;
+}
+
+/* "Hide controls": gone until Show is tapped (unlike the fade, a touch doesn't bring them back). */
+.controls-off #toolbar,
+.controls-off #mode-bar {
+  display: none;
+}
+
+/* Small and faint in a corner, so it doesn't get in the way of the picture. */
+#show-btn {
+  position: fixed;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  background: rgba(38, 43, 51, 0.5);
+  opacity: 0.7;
 }
 
 /* Fog | Night: two halves of one control, the chosen half filled. */

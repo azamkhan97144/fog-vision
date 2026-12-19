@@ -83,6 +83,9 @@
       <div class="mode-top">
         <div id="group-switch" class="segmented" role="group" aria-label="Conditions"></div>
         <button id="split-btn" class="chip" type="button" aria-pressed="false">Split</button>
+        <button id="hide-btn" class="icon-btn" type="button" aria-label="Hide controls" title="Hide controls">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM4 4l16 16"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
       </div>
       <div id="mode-chips" class="chips" role="group" aria-label="Mode"></div>
       <p id="mode-description"></p>
@@ -92,6 +95,11 @@
         <output for="strength"></output>
       </label>
     </footer>
+
+    <!-- Shown instead of all the controls after "Hide controls"; the only way back. -->
+    <button id="show-btn" class="icon-btn" type="button" aria-label="Show controls" title="Show controls" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+    </button>
 
     <section id="settings" class="sheet" aria-labelledby="settings-title" hidden>
       <h2 id="settings-title">Settings</h2>

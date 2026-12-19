@@ -36,6 +36,10 @@ saved only when you tap the snapshot button, and only to the phone.
 Brightness and Sharpness (in Settings) apply on top of every mode except Original. Split view
 shows Original and the current mode side by side.
 
+The controls fade after a few seconds and come back on a touch. For a view with no controls at
+all, tap the crossed-out eye next to Split; the faint eye in the bottom-right corner brings them
+back.
+
 ## Run it on your computer
 
 Needs [Node.js](https://nodejs.org) 20.19 or later (22.12 or later on the 22 line).

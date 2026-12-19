@@ -153,6 +153,25 @@ $('safety-accept').addEventListener('click', () => {
   startPanel.hidden = false;
 });
 
+// Hide controls: a clean view of the picture until Show is tapped. The fading is off meanwhile,
+// so touching the screen (or dragging the split divider) doesn't bring the controls back.
+// Focus moves to the button that is still on screen, for keyboard users.
+$('hide-btn').addEventListener('click', () => {
+  setControlsHidden(true);
+  autoHide.stop();
+  $('show-btn').focus();
+});
+$('show-btn').addEventListener('click', () => {
+  setControlsHidden(false);
+  autoHide.start();
+  $('hide-btn').focus();
+});
+
+function setControlsHidden(hidden) {
+  document.body.classList.toggle('controls-off', hidden);
+  $('show-btn').hidden = !hidden;
+}
+
 function showStart(err) {
   const message = $('message');
   message.hidden = !err;
@@ -166,6 +185,7 @@ function showStart(err) {
   modeBarElement.hidden = true;
   settingsSheet.close();
   setSplit(false);
+  setControlsHidden(false); // the next live view starts with its controls
   autoHide.stop();
   wakeLock.set(false);
 }
