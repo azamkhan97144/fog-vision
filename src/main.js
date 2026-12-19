@@ -1,6 +1,7 @@
 import { createCamera, describeError } from './camera.js';
 import { createRenderer } from './renderer.js';
-import original from './filters/original.js';
+import { FILTERS, DEFAULT_FILTER } from './filters/index.js';
+import { createModeBar } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
 const startPanel = $('start-panel');
@@ -8,12 +9,33 @@ const toolbar = $('toolbar');
 const switchBtn = $('switch-btn');
 const fileInput = $('file-input');
 const stats = $('stats');
+const modeBarElement = $('mode-bar');
 
 // True when the camera was running as the page went to the background.
 let resumeOnShow = false;
 
 const renderer = startRenderer();
 if (!renderer) $('basic-notice').hidden = false;
+
+// Each mode keeps its own Strength, since it means something different in each.
+const strengths = new Map(FILTERS.map((f) => [f, f.defaultStrength ?? 0]));
+let mode = DEFAULT_FILTER;
+const modeBar = createModeBar({
+  filters: FILTERS,
+  onModeChange: selectMode,
+  onStrengthChange(value) {
+    strengths.set(mode, value);
+    renderer?.setStrength(value);
+  },
+});
+if (renderer) selectMode(DEFAULT_FILTER);
+
+function selectMode(filter) {
+  mode = filter;
+  renderer.setFilter(filter);
+  renderer.setStrength(strengths.get(filter));
+  modeBar.show(filter, strengths.get(filter));
+}
 
 const camera = createCamera({
   video: $('video'),
@@ -34,13 +56,12 @@ const camera = createCamera({
 // Without a renderer the raw <video> stays visible: basic mode.
 function startRenderer() {
   try {
-    const result = createRenderer($('canvas'), {
+    return createRenderer($('canvas'), {
+      filters: FILTERS,
       onStats({ fps, resolution }) {
         stats.textContent = `${Math.round(fps)} fps · ${resolution}p`;
       },
     });
-    result?.setFilter(original);
-    return result;
   } catch (err) {
     console.error(err); // e.g. a shader this GPU's driver rejects
     return null;
@@ -57,11 +78,13 @@ function showStart(err) {
   }
   startPanel.hidden = false;
   toolbar.hidden = true;
+  modeBarElement.hidden = true;
 }
 
 function showLive() {
   startPanel.hidden = true;
   toolbar.hidden = false;
+  modeBarElement.hidden = !renderer; // basic mode has no modes to pick
 }
 
 // Runs a camera or file action and updates the screen when it settles.

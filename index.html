@@ -20,8 +20,6 @@
       <canvas id="canvas" hidden></canvas>
     </main>
 
-    <div id="stats" hidden></div>
-
     <section id="start-panel" class="panel">
       <h1>FogVision</h1>
       <p>See the road more clearly in light-to-moderate fog and haze.</p>
@@ -38,10 +36,21 @@
     </section>
 
     <nav id="toolbar" hidden>
+      <div id="stats" hidden></div>
       <button id="switch-btn" type="button" hidden>Switch camera</button>
       <button class="file-btn" type="button">Test file</button>
       <button id="stop-btn" type="button">Stop</button>
     </nav>
+
+    <footer id="mode-bar" hidden>
+      <div id="mode-chips" class="chips" aria-label="Mode"></div>
+      <p id="mode-description"></p>
+      <label id="strength-row">
+        <span>Strength</span>
+        <input id="strength" type="range" min="0" max="100" step="1">
+        <output id="strength-value" for="strength"></output>
+      </label>
+    </footer>
 
     <input id="file-input" type="file" accept="video/*,image/*" hidden>
   </body>

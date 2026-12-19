@@ -26,6 +26,14 @@ export function createAdaptiveResolution() {
     slowWindows = 0;
   }
 
+  // Also forgets the level and retry delay learned so far, e.g. when the workload changes.
+  function resetAll() {
+    reset();
+    level = 0;
+    lastStepUp = -Infinity;
+    retryMs = RETRY_MS;
+  }
+
   // Call once per drawn frame. droppedFrames: frames the source produced that were never drawn,
   // or null where the browser cannot tell (requestAnimationFrame, still images).
   // Returns true when a measuring window has ended, so fps (and maybe resolution) changed.
@@ -76,6 +84,7 @@ export function createAdaptiveResolution() {
   return {
     frame,
     reset,
+    resetAll,
     get fps() { return fps; },
     get resolution() { return LEVELS[level]; },
   };

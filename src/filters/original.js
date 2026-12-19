@@ -3,6 +3,8 @@ export default {
   id: 'original',
   name: 'Original',
   description: 'No processing, for comparison.',
-  // Takes the frame texture and returns the texture to show.
-  render: (frame) => frame,
+  // No defaultStrength: this mode has no Strength slider.
+  create: () => ({
+    render: (frame) => frame,
+  }),
 };

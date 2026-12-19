@@ -1,45 +1,44 @@
 import { createAdaptiveResolution } from './adaptiveResolution.js';
-
-// One triangle that covers the whole target, so no vertex buffer is needed.
-const VERTEX_SHADER = `#version 300 es
-out vec2 v_uv;
-void main() {
-  vec2 p = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0; // (0,0) (2,0) (0,2)
-  v_uv = p;
-  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
-}`;
+import { createGpu } from './gpu.js';
 
 // Frames are uploaded top row first, so in every texture the image's top is at v = 0.
 // Passes keep that order (and CPU read-backs get rows top-down); only this last pass,
 // which draws to the screen, flips it.
-const OUTPUT_SHADER = `#version 300 es
-precision highp float;
+const OUTPUT_SHADER = `
 uniform sampler2D u_image;
-in vec2 v_uv;
-out vec4 outColor;
 void main() {
   outColor = vec4(texture(u_image, vec2(v_uv.x, 1.0 - v_uv.y)).rgb, 1.0);
 }`;
 
-// Returns null if WebGL2 is unavailable.
-export function createRenderer(canvas, { onStats }) {
+// Returns null if WebGL2 is unavailable. Throws if a shader fails on this GPU.
+export function createRenderer(canvas, { filters, onStats }) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false });
   if (!gl) return null;
 
   const adaptive = createAdaptiveResolution();
+  const params = { strength: 0, now: 0 }; // handed to the filter every frame
+  let gpu = null;
   let outputProgram = null;
+  let instances = null; // filter -> its programs and targets, built once by filter.create(gpu)
   let sourceTexture = null;
   let sourceWidth = 0;
   let sourceHeight = 0;
+  let processedWidth = 0; // size the canvas and targets were last sized for
+  let processedHeight = 0;
   let source = null; // the <video> or <img> being processed
-  let filter = null;
+  let filter = filters[0];
   let cancelFrame = null;
   let lastPresented = null;
 
+  // Builds every GL object. Runs at start and again after a lost context is restored.
+  // All filters are built up front, so a shader this GPU rejects fails here, not mid-drive.
   function setup() {
-    outputProgram = createProgram(gl, OUTPUT_SHADER);
+    gpu = createGpu(gl);
+    outputProgram = gpu.program(OUTPUT_SHADER);
+    instances = new Map(filters.map((f) => [f, f.create(gpu)]));
     sourceTexture = null;
     sourceWidth = sourceHeight = 0;
+    processedWidth = processedHeight = 0;
   }
 
   function setSource(element) {
@@ -53,8 +52,14 @@ export function createRenderer(canvas, { onStats }) {
     if (element) scheduleFrame();
   }
 
+  // Each mode costs differently, so resolution is re-measured from the top.
   function setFilter(nextFilter) {
     filter = nextFilter;
+    adaptive.resetAll();
+  }
+
+  function setStrength(value) {
+    params.strength = value;
   }
 
   // requestVideoFrameCallback runs once per new video frame: no wasted redraws of the same
@@ -73,7 +78,7 @@ export function createRenderer(canvas, { onStats }) {
   function onFrame(now, metadata) {
     cancelFrame = null;
     if (gl.isContextLost()) return; // the "restored" handler starts the loop again
-    if (draw()) {
+    if (draw(now)) {
       let dropped = null;
       if (metadata?.presentedFrames !== undefined) {
         // presentedFrames counts every frame the video produced; a gap means frames we never drew.
@@ -88,23 +93,20 @@ export function createRenderer(canvas, { onStats }) {
     scheduleFrame();
   }
 
-  function draw() {
+  function draw(now) {
     if (!uploadSource()) return false;
 
     const { width, height } = processingSize();
     // The canvas is the processing size; CSS scales it to the screen for free.
-    if (canvas.width !== width || canvas.height !== height) {
-      canvas.width = width;
-      canvas.height = height;
+    if (width !== processedWidth || height !== processedHeight) {
+      canvas.width = processedWidth = width;
+      canvas.height = processedHeight = height;
+      gpu.resize(width, height);
     }
 
-    const output = filter.render(sourceTexture);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, width, height);
-    gl.useProgram(outputProgram);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, output);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    params.now = now;
+    const output = instances.get(filter).render(sourceTexture, params);
+    gpu.draw(outputProgram, null, { u_image: output });
     return true;
   }
 
@@ -162,24 +164,5 @@ export function createRenderer(canvas, { onStats }) {
   document.addEventListener('visibilitychange', () => adaptive.reset());
 
   setup();
-  return { setSource, setFilter };
-}
-
-function createProgram(gl, fragmentSource) {
-  const program = gl.createProgram();
-  for (const [type, text] of [[gl.VERTEX_SHADER, VERTEX_SHADER], [gl.FRAGMENT_SHADER, fragmentSource]]) {
-    const shader = gl.createShader(type);
-    gl.shaderSource(shader, text);
-    gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-      throw new Error(`Shader failed to compile: ${gl.getShaderInfoLog(shader)}`);
-    }
-    gl.attachShader(program, shader);
-    gl.deleteShader(shader); // freed together with the program
-  }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    throw new Error(`Shader program failed to link: ${gl.getProgramInfoLog(program)}`);
-  }
-  return program;
+  return { setSource, setFilter, setStrength };
 }
