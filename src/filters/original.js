@@ -4,6 +4,7 @@ export default {
   name: 'Original',
   description: 'No processing, for comparison.',
   // No defaultStrength: this mode has no Strength slider.
+  unprocessed: true, // Brightness and Sharpness are not applied either
   create: () => ({
     render: (frame) => frame,
   }),

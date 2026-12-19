@@ -1,7 +1,7 @@
 import { createCamera, describeError } from './camera.js';
 import { createRenderer } from './renderer.js';
 import { FILTERS, DEFAULT_FILTER } from './filters/index.js';
-import { createModeBar } from './ui.js';
+import { createModeBar, createSettings } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
 const startPanel = $('start-panel');
@@ -15,7 +15,11 @@ const modeBarElement = $('mode-bar');
 let resumeOnShow = false;
 
 const renderer = startRenderer();
-if (!renderer) $('basic-notice').hidden = false;
+if (!renderer) {
+  $('basic-notice').hidden = false;
+  $('sharpness-row').hidden = true; // CSS filters cannot sharpen
+  document.body.classList.add('basic');
+}
 
 // Each mode keeps its own Strength, since it means something different in each.
 const strengths = new Map(FILTERS.map((f) => [f, f.defaultStrength ?? 0]));
@@ -29,6 +33,14 @@ const modeBar = createModeBar({
   },
 });
 if (renderer) selectMode(DEFAULT_FILTER);
+
+const settings = createSettings({
+  onBrightnessChange(value) {
+    if (renderer) renderer.setBrightness(value);
+    else document.body.style.setProperty('--brightness', 1 + value / 2); // basic mode: CSS brightness() scales
+  },
+  onSharpnessChange: (value) => renderer?.setSharpness(value),
+});
 
 function selectMode(filter) {
   mode = filter;
@@ -79,6 +91,7 @@ function showStart(err) {
   startPanel.hidden = false;
   toolbar.hidden = true;
   modeBarElement.hidden = true;
+  settings.close();
 }
 
 function showLive() {

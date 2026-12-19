@@ -1,13 +1,32 @@
 import { createAdaptiveResolution } from './adaptiveResolution.js';
 import { createGpu } from './gpu.js';
 
+// The last pass, drawn to the screen: the global Sharpness and Brightness, after any mode.
 // Frames are uploaded top row first, so in every texture the image's top is at v = 0.
-// Passes keep that order (and CPU read-backs get rows top-down); only this last pass,
-// which draws to the screen, flips it.
+// Passes keep that order (and CPU read-backs get rows top-down); only this pass flips it.
 const OUTPUT_SHADER = `
 uniform sampler2D u_image;
+uniform vec2 u_texel;      // one pixel, in texture coordinates
+uniform float u_sharpness; // 0 = off
+uniform float u_gamma;     // 1 = unchanged, < 1 brighter, > 1 darker
 void main() {
-  outColor = vec4(texture(u_image, vec2(v_uv.x, 1.0 - v_uv.y)).rgb, 1.0);
+  vec2 uv = vec2(v_uv.x, 1.0 - v_uv.y);
+  vec3 c = texture(u_image, uv).rgb;
+  // Unsharp mask: add back the difference from a blurred copy, which is the fine detail.
+  // Each tap sits between 4 pixels, so bilinear filtering averages them for free:
+  // 4 taps give a 3x3 blur (weights 1-2-1) instead of 9.
+  // Both steps are skipped at their defaults, so they cost nothing unless used (every pixel
+  // takes the same branch, which is cheap on GPUs).
+  if (u_sharpness > 0.0) {
+    vec2 d = 0.5 * u_texel;
+    vec3 blur = 0.25 * (texture(u_image, uv + vec2(-d.x, -d.y)).rgb + texture(u_image, uv + vec2(d.x, -d.y)).rgb
+                      + texture(u_image, uv + vec2(-d.x, d.y)).rgb + texture(u_image, uv + d).rgb);
+    c = clamp(c + u_sharpness * (c - blur), 0.0, 1.0);
+  }
+  // Brightness as a gamma curve: mid-tones move, black and white stay put. Adding light would
+  // grey out the blacks (less contrast, the opposite of the goal); scaling would clip bright fog.
+  if (u_gamma != 1.0) c = pow(c, vec3(u_gamma));
+  outColor = vec4(c, 1.0);
 }`;
 
 // Returns null if WebGL2 is unavailable. Throws if a shader fails on this GPU.
@@ -17,6 +36,8 @@ export function createRenderer(canvas, { filters, onStats }) {
 
   const adaptive = createAdaptiveResolution();
   const params = { strength: 0, now: 0 }; // handed to the filter every frame
+  let brightness = 0; // -1..1
+  let sharpness = 0; // 0..1
   let gpu = null;
   let outputProgram = null;
   let instances = null; // filter -> its programs and targets, built once by filter.create(gpu)
@@ -60,6 +81,14 @@ export function createRenderer(canvas, { filters, onStats }) {
 
   function setStrength(value) {
     params.strength = value;
+  }
+
+  function setBrightness(value) {
+    brightness = value;
+  }
+
+  function setSharpness(value) {
+    sharpness = value;
   }
 
   // requestVideoFrameCallback runs once per new video frame: no wasted redraws of the same
@@ -106,7 +135,14 @@ export function createRenderer(canvas, { filters, onStats }) {
 
     params.now = now;
     const output = instances.get(filter).render(sourceTexture, params);
-    gpu.draw(outputProgram, null, { u_image: output });
+    // Original stays untouched, so it remains an honest comparison.
+    const adjust = !filter.unprocessed;
+    gpu.draw(outputProgram, null, {
+      u_image: output,
+      u_texel: [1 / width, 1 / height],
+      u_sharpness: adjust ? 2 * sharpness : 0,
+      u_gamma: adjust ? 2 ** -brightness : 1, // 0.5 (brightest) .. 2 (darkest)
+    });
     return true;
   }
 
@@ -164,5 +200,5 @@ export function createRenderer(canvas, { filters, onStats }) {
   document.addEventListener('visibilitychange', () => adaptive.reset());
 
   setup();
-  return { setSource, setFilter, setStrength };
+  return { setSource, setFilter, setStrength, setBrightness, setSharpness };
 }

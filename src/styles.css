@@ -47,6 +47,13 @@ body {
   object-fit: contain;
 }
 
+/* Basic mode (no WebGL2): the browser's own filters on the raw picture. A fixed contrast boost;
+   --brightness comes from the Brightness setting. */
+.basic #stage video,
+.basic #stage img {
+  filter: contrast(1.4) saturate(1.2) brightness(var(--brightness, 1));
+}
+
 #stats {
   margin-right: auto; /* left end of the top bar, buttons on the right */
   align-self: center;
@@ -182,22 +189,54 @@ button:focus-visible {
   font-size: 0.9rem;
 }
 
-#strength-row {
+/* A label, a slider and its value on one line. */
+.slider-row {
   display: flex;
   align-items: center;
   gap: 12px;
   font-weight: 600;
 }
 
-#strength {
+.slider-row span {
+  min-width: 6em;
+}
+
+.slider-row input {
   flex: 1;
   height: var(--tap);
   margin: 0;
   accent-color: var(--accent);
 }
 
-#strength-value {
+.slider-row output {
   min-width: 3.5em;
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+/* Bottom sheet over the mode bar; the picture above it stays visible, so changes can be seen live. */
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  gap: 8px;
+  max-height: 80%;
+  overflow-y: auto;
+  padding: 16px max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+  border-radius: 16px 16px 0 0;
+  background: #0e1014; /* opaque: the mode bar it covers must not show through */
+}
+
+.sheet h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.sheet .hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
 }

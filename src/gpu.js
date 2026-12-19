@@ -15,6 +15,7 @@ const FRAGMENT_HEADER = `#version 300 es
 precision highp float;
 in vec2 v_uv;
 out vec4 outColor;
+float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); } // perceived brightness (Rec. 709)
 `;
 
 export function createGpu(gl) {
@@ -107,18 +108,39 @@ export function createGpu(gl) {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
+  // A texture filled from the CPU: one byte per texel (R8), e.g. lookup tables.
+  function dataTexture(texWidth, texHeight) {
+    const texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R8, texWidth, texHeight);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return {
+      texture,
+      upload(bytes) {
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, texWidth, texHeight, gl.RED, gl.UNSIGNED_BYTE, bytes);
+      },
+    };
+  }
+
   // Reads a (small) target back to the CPU without waiting for the GPU: request() queues a copy
-  // into a GPU buffer; a later poll() returns the RGBA bytes (rows top-down) once it is done.
-  // A plain readPixels would block until every queued pass had finished.
+  // into a GPU buffer; a later poll() returns { pixels (RGBA, rows top-down), width, height }
+  // once it is done. A plain readPixels would block until every queued pass had finished.
   function reader(source) {
     const buffer = gl.createBuffer();
     let fence = null;
-    let pixels = new Uint8Array(0);
+    const result = { pixels: new Uint8Array(0), width: 0, height: 0 };
     return {
+      get busy() { return fence !== null; },
       request() {
         if (fence) return; // the previous copy is still in flight
         const size = source.width * source.height * 4;
-        if (pixels.length !== size) pixels = new Uint8Array(size);
+        if (result.pixels.length !== size) result.pixels = new Uint8Array(size);
+        result.width = source.width;
+        result.height = source.height;
         gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buffer);
         // Fresh storage each time tells the driver the old contents are done with (Chrome
         // otherwise warns that it had to throw away its copy of them).
@@ -133,12 +155,31 @@ export function createGpu(gl) {
         gl.deleteSync(fence);
         fence = null;
         gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buffer);
-        gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, pixels);
+        gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, result.pixels);
         gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
-        return pixels;
+        return result;
       },
     };
   }
 
-  return { program, target, resize, draw, reader };
+  // Every `everyMs`, draws `prog` into a small target and reads it back. Call update() every
+  // frame: it returns the latest finished read ({ pixels, width, height }) once, otherwise null.
+  function sampler(prog, sizeOf, everyMs) {
+    const small = target(sizeOf);
+    const read = reader(small);
+    let last = -Infinity;
+    return {
+      update(uniforms, now) {
+        const result = read.poll();
+        if (now - last >= everyMs && !read.busy) {
+          draw(prog, small, uniforms);
+          read.request();
+          last = now;
+        }
+        return result;
+      },
+    };
+  }
+
+  return { program, target, resize, draw, dataTexture, sampler };
 }
