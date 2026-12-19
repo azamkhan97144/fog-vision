@@ -1,0 +1,126 @@
+:root {
+  color-scheme: dark;
+  --bg: #000;
+  --panel: rgba(14, 16, 20, 0.94);
+  --surface: #262b33;
+  --text: #f2f4f7;
+  --muted: #a3acb9;
+  --accent: #ffd23f;
+  --danger: #ff8a7a;
+  --tap: 48px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.45;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Elements styled with display:grid/flex would otherwise ignore the hidden attribute. */
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+}
+
+#stage {
+  position: fixed;
+  inset: 0;
+}
+
+/* contain, not cover: cropping would hide the road edges the driver needs to see. */
+#stage video,
+#stage img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.panel {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+  overflow-y: auto;
+  background: var(--panel);
+  text-align: center;
+}
+
+.panel > * {
+  width: 100%;
+  max-width: 30rem;
+  margin: 0;
+}
+
+.panel p {
+  color: var(--muted);
+}
+
+.message {
+  padding: 16px;
+  border-left: 4px solid var(--danger);
+  border-radius: 12px;
+  background: var(--surface);
+  text-align: left;
+}
+
+.message h2 {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+  color: var(--danger);
+}
+
+.message p {
+  margin: 0;
+  white-space: pre-line; /* the help text uses \n for its step-by-step lines */
+  color: var(--text);
+}
+
+button {
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0 20px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.primary {
+  background: var(--accent);
+  color: #111;
+}
+
+button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#toolbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 24px
+    max(12px, env(safe-area-inset-left));
+  background: linear-gradient(rgba(0, 0, 0, 0.6), transparent);
+}
