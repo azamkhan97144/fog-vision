@@ -7,8 +7,8 @@
     <title>FogVision</title>
     <!-- Placeholder until the real icons in phase 6; stops a 404 for /favicon.ico. -->
     <link rel="icon" href="data:,">
-    <script type="module" crossorigin src="./assets/index-C8bxScpL.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-YGIjaUHo.css">
+    <script type="module" crossorigin src="./assets/index-BRrjBZtC.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-C1W1uB-F.css">
   </head>
   <body>
     <main id="stage">
@@ -39,18 +39,35 @@
       <div id="stats" hidden></div>
       <button id="switch-btn" type="button" hidden>Switch camera</button>
       <button class="file-btn" type="button">Test file</button>
+      <button id="settings-btn" type="button">Settings</button>
       <button id="stop-btn" type="button">Stop</button>
     </nav>
 
     <footer id="mode-bar" hidden>
       <div id="mode-chips" class="chips" aria-label="Mode"></div>
       <p id="mode-description"></p>
-      <label id="strength-row">
+      <label id="strength-row" class="slider-row">
         <span>Strength</span>
         <input id="strength" type="range" min="0" max="100" step="1">
-        <output id="strength-value" for="strength"></output>
+        <output for="strength"></output>
       </label>
     </footer>
+
+    <section id="settings" class="sheet" aria-labelledby="settings-title" hidden>
+      <h2 id="settings-title">Settings</h2>
+      <label class="slider-row">
+        <span>Brightness</span>
+        <input id="brightness" type="range" min="-100" max="100" step="1" value="0">
+        <output for="brightness"></output>
+      </label>
+      <label id="sharpness-row" class="slider-row">
+        <span>Sharpness</span>
+        <input id="sharpness" type="range" min="0" max="100" step="1" value="0">
+        <output for="sharpness"></output>
+      </label>
+      <p class="hint">Applied on top of every mode except Original.</p>
+      <button id="settings-done" class="primary" type="button">Done</button>
+    </section>
 
     <input id="file-input" type="file" accept="video/*,image/*" hidden>
   </body>
