@@ -7,8 +7,8 @@
     <title>FogVision</title>
     <!-- Placeholder until the real icons in phase 6; stops a 404 for /favicon.ico. -->
     <link rel="icon" href="data:,">
-    <script type="module" crossorigin src="./assets/index-CnMgum5x.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-fFLAbxX7.css">
+    <script type="module" crossorigin src="./assets/index-C8bxScpL.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-YGIjaUHo.css">
   </head>
   <body>
     <main id="stage">
@@ -19,8 +19,6 @@
       <!-- Covers the video instead of hiding it: iOS may pause a muted video that is not displayed. -->
       <canvas id="canvas" hidden></canvas>
     </main>
-
-    <div id="stats" hidden></div>
 
     <section id="start-panel" class="panel">
       <h1>FogVision</h1>
@@ -38,10 +36,21 @@
     </section>
 
     <nav id="toolbar" hidden>
+      <div id="stats" hidden></div>
       <button id="switch-btn" type="button" hidden>Switch camera</button>
       <button class="file-btn" type="button">Test file</button>
       <button id="stop-btn" type="button">Stop</button>
     </nav>
+
+    <footer id="mode-bar" hidden>
+      <div id="mode-chips" class="chips" aria-label="Mode"></div>
+      <p id="mode-description"></p>
+      <label id="strength-row">
+        <span>Strength</span>
+        <input id="strength" type="range" min="0" max="100" step="1">
+        <output id="strength-value" for="strength"></output>
+      </label>
+    </footer>
 
     <input id="file-input" type="file" accept="video/*,image/*" hidden>
   </body>
