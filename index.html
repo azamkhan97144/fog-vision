@@ -16,11 +16,19 @@
            loop only affects test videos; a camera stream ignores it. -->
       <video id="video" autoplay muted playsinline loop hidden></video>
       <img id="image" alt="Test image" hidden>
+      <!-- Covers the video instead of hiding it: iOS may pause a muted video that is not displayed. -->
+      <canvas id="canvas" hidden></canvas>
     </main>
+
+    <div id="stats" hidden></div>
 
     <section id="start-panel" class="panel">
       <h1>FogVision</h1>
       <p>See the road more clearly in light-to-moderate fog and haze.</p>
+      <p id="basic-notice" class="notice" hidden>
+        Basic mode: this browser cannot run the GPU filters (WebGL2), so only simple
+        contrast and brightness adjustments are available.
+      </p>
       <div id="message" class="message" role="alert" hidden>
         <h2 id="message-title"></h2>
         <p id="message-help"></p>

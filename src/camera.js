@@ -1,5 +1,6 @@
 // Owns the frame source: the live camera or a local test file, never both.
-// It shows the source in the <video> or <img> element it is given.
+// It plays the source in the <video> or <img> element it is given and reports
+// which one holds the current source through onSourceChange (null when none).
 
 // Tried in order. An OverconstrainedError moves on to the next, looser set.
 // Everything is "ideal", so this rarely happens, but some devices reject frameRate or size.
@@ -11,7 +12,7 @@ function constraintSteps(facing) {
   ];
 }
 
-export function createCamera({ video, image, onEnded }) {
+export function createCamera({ video, image, onEnded, onSourceChange }) {
   let stream = null;
   let fileUrl = null;
   let facing = 'environment';
@@ -114,6 +115,7 @@ export function createCamera({ video, image, onEnded }) {
   function show(element) {
     video.hidden = element !== video;
     image.hidden = element !== image;
+    onSourceChange(element);
   }
 
   return {

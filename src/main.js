@@ -1,17 +1,28 @@
 import { createCamera, describeError } from './camera.js';
+import { createRenderer } from './renderer.js';
+import original from './filters/original.js';
 
 const $ = (id) => document.getElementById(id);
 const startPanel = $('start-panel');
 const toolbar = $('toolbar');
 const switchBtn = $('switch-btn');
 const fileInput = $('file-input');
+const stats = $('stats');
 
 // True when the camera was running as the page went to the background.
 let resumeOnShow = false;
 
+const renderer = startRenderer();
+if (!renderer) $('basic-notice').hidden = false;
+
 const camera = createCamera({
   video: $('video'),
   image: $('image'),
+  onSourceChange(element) {
+    renderer?.setSource(element);
+    stats.hidden = !element;
+    stats.textContent = renderer ? '– fps' : 'Basic mode';
+  },
   onEnded(err) {
     // Some phones cut the camera off themselves when the app goes to the background.
     // That is expected, so resume on return instead of showing an error.
@@ -19,6 +30,22 @@ const camera = createCamera({
     else showStart(err);
   },
 });
+
+// Without a renderer the raw <video> stays visible: basic mode.
+function startRenderer() {
+  try {
+    const result = createRenderer($('canvas'), {
+      onStats({ fps, resolution }) {
+        stats.textContent = `${Math.round(fps)} fps · ${resolution}p`;
+      },
+    });
+    result?.setFilter(original);
+    return result;
+  } catch (err) {
+    console.error(err); // e.g. a shader this GPU's driver rejects
+    return null;
+  }
+}
 
 function showStart(err) {
   const message = $('message');
