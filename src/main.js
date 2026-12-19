@@ -6,6 +6,7 @@ import { loadSettings, saveSettings } from './settings.js';
 import { createAutoHide } from './autoHide.js';
 import { createSplitView } from './split.js';
 import { downloadPng } from './snapshot.js';
+import { createWakeLock } from './wakeLock.js';
 
 const $ = (id) => document.getElementById(id);
 const startPanel = $('start-panel');
@@ -91,6 +92,7 @@ const settingsSheet = createSettings({
 });
 
 const autoHide = createAutoHide({ keepVisible: () => settingsSheet.isOpen });
+const wakeLock = createWakeLock();
 
 const split = createSplitView({
   canvas: $('canvas'),
@@ -165,6 +167,7 @@ function showStart(err) {
   settingsSheet.close();
   setSplit(false);
   autoHide.stop();
+  wakeLock.set(false);
 }
 
 function showLive() {
@@ -180,6 +183,7 @@ async function run(action) {
   try {
     if (!(await action())) return;
     showLive();
+    wakeLock.set(camera.source === 'camera'); // a test file doesn't need the screen kept on
     switchBtn.hidden = !(camera.source === 'camera' && (await camera.hasMultipleCameras()));
   } catch (err) {
     showStart(err);
@@ -227,3 +231,9 @@ document.addEventListener('visibilitychange', () => {
     run(() => camera.start());
   }
 });
+
+// Offline support (public/sw.js). Production only: during development it would serve stale
+// copies of the files being edited.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('Offline support unavailable:', err));
+}
