@@ -5,8 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#000000">
     <title>FogVision</title>
-    <!-- Placeholder until the real icons in phase 6; stops a 404 for /favicon.ico. -->
-    <link rel="icon" href="data:,">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/src/styles.css">
     <script type="module" src="/src/main.js"></script>
   </head>
@@ -21,7 +20,12 @@
     </main>
 
     <section id="start-panel" class="panel">
-      <h1>FogVision</h1>
+      <header class="brand">
+        <!-- alt="": the logo is decoration; the name below says what it is. -->
+        <img class="logo" src="/logo.svg" alt="" width="96" height="96">
+        <h1>FogVision</h1>
+        <p class="owner">by Azam</p>
+      </header>
       <p>See the road more clearly in light-to-moderate fog and haze.</p>
       <p id="basic-notice" class="notice" hidden>
         Basic mode: this browser cannot run the GPU filters (WebGL2), so only simple

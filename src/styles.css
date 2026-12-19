@@ -90,6 +90,23 @@ body {
   color: var(--muted);
 }
 
+/* Logo, name and owner, kept close together as one block. */
+.brand {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+.brand h1 {
+  margin: 12px 0 0;
+}
+
+.brand .owner {
+  margin: 0;
+  font-size: 0.8rem;
+  letter-spacing: 0.05em;
+}
+
 .panel .notice {
   padding: 12px 16px;
   border-radius: 12px;
